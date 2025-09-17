@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'review_page.dart';
+import 'student_service.dart';
 
 class StudentFormPage extends StatefulWidget {
   final Color primaryDarkBlue;
-  final Map<String, dynamic>? existingData;
+  final Map<String, dynamic>? existingData; // null = tambah, ada = edit
 
   const StudentFormPage({
     super.key,
@@ -12,72 +12,167 @@ class StudentFormPage extends StatefulWidget {
   });
 
   @override
-  _StudentFormPageState createState() => _StudentFormPageState();
+  State<StudentFormPage> createState() => _StudentFormPageState();
 }
 
 class _StudentFormPageState extends State<StudentFormPage> {
   final _formKey = GlobalKey<FormState>();
+  final StudentService studentService = StudentService();
 
-  // Data Siswa
-  late TextEditingController nisnController;
-  late TextEditingController nameController;
-  late String jenisKelamin;
-  late TextEditingController agamaController;
-  late TextEditingController tempatLahirController;
-  late TextEditingController tanggalLahirController;
-  late TextEditingController noTeleponController;
-  late TextEditingController nikController;
+  // Controllers
+  final TextEditingController nameController = TextEditingController();
+  final TextEditingController nisnController = TextEditingController();
+  final TextEditingController desaController = TextEditingController();
+  final TextEditingController agamaController = TextEditingController();
+  final TextEditingController jenisKelaminController = TextEditingController();
+  final TextEditingController tempatLahirController = TextEditingController();
+  final TextEditingController tanggalLahirController = TextEditingController();
+  final TextEditingController noTeleponController = TextEditingController();
+  final TextEditingController nikController = TextEditingController();
+  final TextEditingController dusunController = TextEditingController();
+  final TextEditingController kecamatanController = TextEditingController();
+  final TextEditingController rtRwController = TextEditingController();
+  final TextEditingController jalanController = TextEditingController();
+  final TextEditingController kabupatenController = TextEditingController();
+  final TextEditingController provinsiController = TextEditingController();
+  final TextEditingController kodePosController = TextEditingController(); // Tambah controller untuk kode_pos
 
-  // Alamat
-  late TextEditingController jalanController;
-  late TextEditingController rtRwController;
-  late TextEditingController dusunController;
-  late TextEditingController desaController;
-  late TextEditingController kecamatanController;
-  late TextEditingController kabupatenController;
-  late TextEditingController provinsiController;
-  late TextEditingController kodePosController;
-
-  // Orang Tua/Wali
-  late TextEditingController ayahController;
-  late TextEditingController ibuController;
-  late TextEditingController waliController;
-  late TextEditingController alamatOrtuController;
+  bool isLoading = false;
 
   @override
   void initState() {
     super.initState();
+    if (widget.existingData != null) {
+      nameController.text = widget.existingData!['name'] ?? '';
+      nisnController.text = widget.existingData!['nisn'] ?? '';
+      desaController.text = widget.existingData!['desa'] ?? '';
+      agamaController.text = widget.existingData!['agama'] ?? '';
+      jenisKelaminController.text = widget.existingData!['jenis_kelamin'] ?? '';
+      tempatLahirController.text = widget.existingData!['tempat_lahir'] ?? '';
+      tanggalLahirController.text = widget.existingData!['tanggal_lahir'] ?? '';
+      noTeleponController.text = widget.existingData!['no_telepon'] ?? '';
+      nikController.text = widget.existingData!['nik'] ?? '';
+      dusunController.text = widget.existingData!['dusun'] ?? '';
+      kecamatanController.text = widget.existingData!['kecamatan'] ?? '';
+      rtRwController.text = widget.existingData!['rt_rw'] ?? '';
+      jalanController.text = widget.existingData!['jalan'] ?? '';
+      kabupatenController.text = widget.existingData!['kabupaten'] ?? '';
+      provinsiController.text = widget.existingData!['provinsi'] ?? '';
+      kodePosController.text = widget.existingData!['kode_pos'] ?? ''; // Isi data existing untuk kode_pos
+    }
+  }
 
-    nisnController = TextEditingController(text: widget.existingData?["nisn"] ?? "");
-    nameController = TextEditingController(text: widget.existingData?["name"] ?? "");
-    jenisKelamin = widget.existingData?["jenis_kelamin"] ?? "Laki-laki";
-    agamaController = TextEditingController(text: widget.existingData?["agama"] ?? "");
-    tempatLahirController = TextEditingController(text: widget.existingData?["tempat_lahir"] ?? "");
-    tanggalLahirController = TextEditingController(text: widget.existingData?["tanggal_lahir"] ?? "");
-    noTeleponController = TextEditingController(text: widget.existingData?["no_telepon"] ?? "");
-    nikController = TextEditingController(text: widget.existingData?["nik"] ?? "");
+  @override
+  void dispose() {
+    nameController.dispose();
+    nisnController.dispose();
+    desaController.dispose();
+    agamaController.dispose();
+    jenisKelaminController.dispose();
+    tempatLahirController.dispose();
+    tanggalLahirController.dispose();
+    noTeleponController.dispose();
+    nikController.dispose();
+    dusunController.dispose();
+    kecamatanController.dispose();
+    rtRwController.dispose();
+    jalanController.dispose();
+    kabupatenController.dispose();
+    provinsiController.dispose();
+    kodePosController.dispose(); // Dispose controller kode_pos
+    super.dispose();
+  }
 
-    jalanController = TextEditingController(text: widget.existingData?["jalan"] ?? "");
-    rtRwController = TextEditingController(text: widget.existingData?["rt_rw"] ?? "");
-    dusunController = TextEditingController(text: widget.existingData?["dusun"] ?? "");
-    desaController = TextEditingController(text: widget.existingData?["desa"] ?? "");
-    kecamatanController = TextEditingController(text: widget.existingData?["kecamatan"] ?? "");
-    kabupatenController = TextEditingController(text: widget.existingData?["kabupaten"] ?? "");
-    provinsiController = TextEditingController(text: widget.existingData?["provinsi"] ?? "");
-    kodePosController = TextEditingController(text: widget.existingData?["kode_pos"] ?? "");
+  Future<void> _saveStudent() async {
+    if (_formKey.currentState!.validate()) {
+      setState(() {
+        isLoading = true;
+      });
 
-    ayahController = TextEditingController(text: widget.existingData?["ayah"] ?? "");
-    ibuController = TextEditingController(text: widget.existingData?["ibu"] ?? "");
-    waliController = TextEditingController(text: widget.existingData?["wali"] ?? "");
-    alamatOrtuController = TextEditingController(text: widget.existingData?["alamat_ortu"] ?? "");
+      final studentData = {
+        'name': nameController.text.trim(),
+        'nisn': nisnController.text.trim(),
+        'desa': desaController.text.trim(),
+        'agama': agamaController.text.trim(),
+        'jenis_kelamin': jenisKelaminController.text.trim(),
+        'tempat_lahir': tempatLahirController.text.trim(),
+        'tanggal_lahir': tanggalLahirController.text.trim(),
+        'no_telepon': noTeleponController.text.trim(),
+        'nik': nikController.text.trim(),
+        'dusun': dusunController.text.trim(),
+        'kecamatan': kecamatanController.text.trim(),
+        'rt_rw': rtRwController.text.trim(),
+        'jalan': jalanController.text.trim(),
+        'kabupaten': kabupatenController.text.trim(),
+        'provinsi': provinsiController.text.trim(),
+        'kode_pos': kodePosController.text.trim(), // Tambahkan kode_pos ke data
+      };
+
+      try {
+        if (widget.existingData == null) {
+          await studentService.addStudent(studentData);
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Data siswa berhasil ditambahkan')),
+            );
+          }
+        } else {
+          final id = widget.existingData!['id'] ?? widget.existingData!['nisn'];
+          await studentService.updateStudent(id, studentData);
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Data siswa berhasil diperbarui')),
+            );
+          }
+        }
+
+        if (mounted) {
+          Navigator.pop(context, true);
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Gagal menyimpan data: $e')),
+          );
+        }
+      } finally {
+        if (mounted) {
+          setState(() {
+            isLoading = false;
+          });
+        }
+      }
+    }
+  }
+
+  Widget _buildTextField({
+    required String label,
+    required TextEditingController controller,
+    TextInputType? keyboardType,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: TextFormField(
+        controller: controller,
+        keyboardType: keyboardType,
+        decoration: InputDecoration(
+          labelText: label,
+          border: const OutlineInputBorder(),
+        ),
+        validator: (value) =>
+            value == null || value.isEmpty ? '$label wajib diisi' : null,
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    final isEdit = widget.existingData != null;
+
     return Scaffold(
       appBar: AppBar(
         backgroundColor: widget.primaryDarkBlue,
-        title: const Text("Form Data Siswa"),
+        title: Text(isEdit ? 'Edit Data Siswa' : 'Tambah Siswa'),
       ),
       body: Padding(
         padding: const EdgeInsets.all(16),
@@ -85,84 +180,56 @@ class _StudentFormPageState extends State<StudentFormPage> {
           key: _formKey,
           child: ListView(
             children: [
-              // Data Siswa
-              TextFormField(controller: nisnController, decoration: const InputDecoration(labelText: "NISN"), validator: (v)=>v!.isEmpty?"Wajib diisi":null),
-              TextFormField(controller: nameController, decoration: const InputDecoration(labelText: "Nama Lengkap"), validator: (v)=>v!.isEmpty?"Wajib diisi":null),
-
-              DropdownButtonFormField<String>(
-                value: jenisKelamin,
-                decoration: const InputDecoration(labelText: "Jenis Kelamin"),
-                items: const [
-                  DropdownMenuItem(value: "Laki-laki", child: Text("Laki-laki")),
-                  DropdownMenuItem(value: "Perempuan", child: Text("Perempuan")),
-                ],
-                onChanged: (val) => setState(()=>jenisKelamin=val!),
+              _buildTextField(label: 'Nama Lengkap', controller: nameController),
+              _buildTextField(
+                label: 'NISN',
+                controller: nisnController,
+                keyboardType: TextInputType.number,
               ),
-
-              TextFormField(controller: agamaController, decoration: const InputDecoration(labelText: "Agama"), validator: (v)=>v!.isEmpty?"Wajib diisi":null),
-              TextFormField(controller: tempatLahirController, decoration: const InputDecoration(labelText: "Tempat Lahir"), validator: (v)=>v!.isEmpty?"Wajib diisi":null),
-              TextFormField(controller: tanggalLahirController, decoration: const InputDecoration(labelText: "Tanggal Lahir (dd/mm/yyyy)"), validator: (v)=>v!.isEmpty?"Wajib diisi":null),
-              TextFormField(controller: noTeleponController, decoration: const InputDecoration(labelText: "No Telepon"), validator: (v)=>v!.isEmpty?"Wajib diisi":null),
-              TextFormField(controller: nikController, decoration: const InputDecoration(labelText: "NIK"), validator: (v)=>v!.isEmpty?"Wajib diisi":null),
-
-              const SizedBox(height: 20),
-              const Text("Alamat", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-              TextFormField(controller: jalanController, decoration: const InputDecoration(labelText: "Jalan")),
-              TextFormField(controller: rtRwController, decoration: const InputDecoration(labelText: "RT/RW")),
-              TextFormField(controller: dusunController, decoration: const InputDecoration(labelText: "Dusun")),
-              TextFormField(controller: desaController, decoration: const InputDecoration(labelText: "Desa")),
-              TextFormField(controller: kecamatanController, decoration: const InputDecoration(labelText: "Kecamatan")),
-              TextFormField(controller: kabupatenController, decoration: const InputDecoration(labelText: "Kabupaten")),
-              TextFormField(controller: provinsiController, decoration: const InputDecoration(labelText: "Provinsi")),
-              TextFormField(controller: kodePosController, decoration: const InputDecoration(labelText: "Kode Pos")),
-
-              const SizedBox(height: 20),
-              const Text("Orang Tua / Wali", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-              TextFormField(controller: ayahController, decoration: const InputDecoration(labelText: "Nama Ayah"), validator: (v)=>v!.isEmpty?"Wajib diisi":null),
-              TextFormField(controller: ibuController, decoration: const InputDecoration(labelText: "Nama Ibu"), validator: (v)=>v!.isEmpty?"Wajib diisi":null),
-              TextFormField(controller: waliController, decoration: const InputDecoration(labelText: "Nama Wali (Opsional)")),
-              TextFormField(controller: alamatOrtuController, decoration: const InputDecoration(labelText: "Alamat Orang Tua/Wali")),
-
+              _buildTextField(label: 'Desa', controller: desaController),
+              _buildTextField(label: 'Agama', controller: agamaController),
+              _buildTextField(label: 'Jenis Kelamin', controller: jenisKelaminController),
+              _buildTextField(label: 'Tempat Lahir', controller: tempatLahirController),
+              _buildTextField(label: 'Tanggal Lahir', controller: tanggalLahirController),
+              _buildTextField(
+                label: 'No Telepon',
+                controller: noTeleponController,
+                keyboardType: TextInputType.phone,
+              ),
+              _buildTextField(
+                label: 'NIK',
+                controller: nikController,
+                keyboardType: TextInputType.number,
+              ),
+              _buildTextField(label: 'Dusun', controller: dusunController),
+              _buildTextField(label: 'Kecamatan', controller: kecamatanController),
+              _buildTextField(
+                label: 'RT/RW',
+                controller: rtRwController,
+                keyboardType: TextInputType.text,
+              ),
+              _buildTextField(label: 'Jalan', controller: jalanController),
+              _buildTextField(label: 'Kabupaten', controller: kabupatenController),
+              _buildTextField(label: 'Provinsi', controller: provinsiController),
+              _buildTextField(
+                label: 'Kode Pos',
+                controller: kodePosController,
+                keyboardType: TextInputType.number, // Sesuaikan dengan kebutuhan
+              ),
               const SizedBox(height: 20),
               ElevatedButton(
-                child: const Text("Lanjut Review"),
-                onPressed: () async {
-                  if(_formKey.currentState!.validate()){
-                    final result = await Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_)=>ReviewPage(
-                          primaryDarkBlue: widget.primaryDarkBlue,
-                          nisn: nisnController.text,
-                          name: nameController.text,
-                          jenisKelamin: jenisKelamin,
-                          agama: agamaController.text,
-                          tempatTanggalLahir: "${tempatLahirController.text}, ${tanggalLahirController.text}",
-                          noTelepon: noTeleponController.text,
-                          nik: nikController.text,
-                          alamat: {
-                            "jalan": jalanController.text,
-                            "rt_rw": rtRwController.text,
-                            "dusun": dusunController.text,
-                            "desa": desaController.text,
-                            "kecamatan": kecamatanController.text,
-                            "kabupaten": kabupatenController.text,
-                            "provinsi": provinsiController.text,
-                            "kode_pos": kodePosController.text
-                          },
-                          namaAyah: ayahController.text,
-                          namaIbu: ibuController.text,
-                          namaWali: waliController.text.isEmpty?null: waliController.text,
-                          alamatOrtu: alamatOrtuController.text
-                        ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: widget.primaryDarkBlue,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                ),
+                onPressed: isLoading ? null : _saveStudent,
+                child: isLoading
+                    ? const CircularProgressIndicator(color: Colors.white)
+                    : Text(
+                        isEdit ? 'Update' : 'Simpan',
+                        style: const TextStyle(color: Colors.white, fontSize: 16),
                       ),
-                    );
-                    if(result!=null && result is Map<String,dynamic>){
-                      Navigator.pop(context,result);
-                    }
-                  }
-                },
-              )
+              ),
             ],
           ),
         ),
